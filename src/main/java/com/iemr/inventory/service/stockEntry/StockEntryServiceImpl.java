@@ -127,8 +127,14 @@ public class StockEntryServiceImpl implements StockEntryService {
 	public Integer updateStocks(List<ItemStockExit> itemissueListUpdated) {
 		Integer cnt = 0;
 		for (ItemStockExit itemStockExit : itemissueListUpdated) {
-			cnt = cnt + itemStockEntryRepo.updateStock(itemStockExit.getFacilityID(),
+			int updated = itemStockEntryRepo.updateStock(itemStockExit.getFacilityID(),
 					itemStockExit.getItemStockEntryID(), itemStockExit.getQuantity());
+			// 0 rows: the batch no longer holds enough (another dispense took it meanwhile).
+			// Unchecked, so the caller's transaction rolls back and no exit row is kept.
+			if (updated == 0)
+				throw new IllegalStateException("Not enough stock in hand in batch " + itemStockExit.getItemStockEntryID()
+						+ " for quantity " + itemStockExit.getQuantity() + ". Please refresh and try again.");
+			cnt = cnt + updated;
 		}
 
 		return cnt;

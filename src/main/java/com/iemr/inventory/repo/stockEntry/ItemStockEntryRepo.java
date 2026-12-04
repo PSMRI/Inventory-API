@@ -52,10 +52,13 @@ public interface ItemStockEntryRepo extends CrudRepository<ItemStockEntry, Integ
 	List<ItemStockEntry> findByFacilityIDAndItemIDAndQuantityInHandGreaterThanAndDeleted(Integer facilityID,
 			Integer itemID, Integer quantityInHand, Boolean deleted);
 
+	// Takes the stock out only if the batch still holds enough; returns 0 otherwise, so a
+	// dispense / consumption / transfer can never take stock in hand below zero.
 	@Transactional
 	@Modifying
 	@Query("UPDATE ItemStockEntry c SET c.quantityInHand = c.quantityInHand - :dispQuant "
-			+ " WHERE c.vanSerialNo = :itemStockEntryId and c.facilityID = :facilityID")
+			+ " WHERE c.vanSerialNo = :itemStockEntryId and c.facilityID = :facilityID"
+			+ " AND c.quantityInHand >= :dispQuant")
 	Integer updateStock(@Param("facilityID") Integer facilityID, @Param("itemStockEntryId") Long itemStockEntryId,
 			@Param("dispQuant") Integer dispQuant);
 
