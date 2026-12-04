@@ -24,6 +24,7 @@ package com.iemr.inventory.service.stockExit;
 import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -187,6 +188,10 @@ public class StockExitServiceImpl implements StockExitService {
 				.collect(Collectors.toMap(ItemStockExit::getItemStockEntryID, Function.identity()));
 
 		Long[] itemstockIDs = result.keySet().toArray(new Long[itemissueList.size()]);
+
+		// Row-lock the batches before reading stock in hand: a second dispense of the same
+		// batches waits here until this one commits, then sees the reduced quantity.
+		itemStockEntryRepo.lockForUpdate(Arrays.asList(itemstockIDs));
 
 		List<Object[]> stockInHand = stockEntryService.getAllItemBatchForStoreID(facilityID, itemstockIDs);
 
